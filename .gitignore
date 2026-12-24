@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+target/
+dist/
+.DS_Store
+# A local [patch] onto a checkout of kernoid/kernoid (CLAUDE.md) – never committed.
+.cargo/
+# What tofu leaves behind.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup

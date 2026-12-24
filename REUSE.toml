@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Licence and copyright of files that cannot carry a header (REUSE specification 3.3). Source files name their own
+# licence in an SPDX header.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G. and the kernoid contributors"
+SPDX-License-Identifier = "MIT"
+
+# Documentation prose, so that text can move freely between the repositories.
+[[annotations]]
+path = "docs/**/*.md"
+precedence = "override"
+SPDX-FileCopyrightText = "falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G. and the kernoid contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

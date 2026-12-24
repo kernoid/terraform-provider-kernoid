@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# The OpenTofu provider for kernoid: the engine (the plugin protocol, version 6 – knows nothing of kernoid), the
+# provider on it, and an example provider that needs no server, which the tests run with the real `tofu`.
+[workspace]
+resolver = "3"
+members = ["engine", "provider", "example"]
+
+[workspace.package]
+version = "0.10.0"
+edition = "2024"
+rust-version = "1.94"
+license = "MIT"
+repository = "https://github.com/kernoid/terraform-provider-kernoid"
+homepage = "https://kernoid.dev"
+publish = false
+
+[workspace.dependencies]
+# The client for the administration API: kernoid's own.
+kernoid-http = { version = "0.10.0", features = ["json"] }
+kernoid-tofu = { path = "engine" }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

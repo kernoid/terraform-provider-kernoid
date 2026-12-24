@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+# The provider side of OpenTofu's plugin protocol, version 6 – own code: the handshake, gRPC, MessagePack, schemas, the
+# rules of a plan. HTTP/2 is h2, TLS is rustls, certificates and protocol buffers are kernoid's kit.
+[package]
+name = "kernoid-tofu"
+description = "Writing OpenTofu providers in Rust: the plugin protocol, version 6"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes = "1.12.1"
+h2 = "0.4.20"
+http = "1.5.0"
+kernoid-codec = { version = "0.10.0", features = ["base64", "protobuf", "x509"] }
+kernoid-crypt = { version = "0.10.0", default-features = false, features = ["pki"] }
+rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std"] }
+serde = "1.0.228"
+serde_json.workspace = true
+tokio.workspace = true
+tokio-rustls = { version = "0.26.6", default-features = false }

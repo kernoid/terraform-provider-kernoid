@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MIT
+# Release on a version tag (v0.10.0 …): a draft GitHub release with what the OpenTofu registry requires – an archive for
+# each platform, the manifest, SHA256SUMS and its GPG signature (docs/releasing.md). Nothing is tested again: the tag
+# must be on a commit of main whose CI run passed. The key is in the environment `release`, which a maintainer approves.
+# Look at the draft, then publish it: the registry reads what is published, and versions do not change afterwards.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  AWS_LC_SYS_PREBUILT_NASM: 1
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: The tag is on main, and main's CI passed for it
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main: release a commit of main"; exit 1; }
+          for _ in $(seq 1 60); do
+            result=$(gh run list --workflow CI --branch main --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json status,conclusion --jq '.[0] | .status + " " + .conclusion')
+            case "$result" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::main's CI run of $GITHUB_SHA: $result"; exit 1 ;;
+            esac
+            echo "waiting for main's CI run of $GITHUB_SHA (${result:-not started})"
+            sleep 60
+          done
+          echo "::error::main's CI run of $GITHUB_SHA did not finish in an hour"; exit 1
+      - name: The tag names the version in Cargo.toml
+        run: |
+          have=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          [ "${GITHUB_REF_NAME#v}" = "$have" ] || { echo "::error::tag $GITHUB_REF_NAME, Cargo.toml $have"; exit 1; }
+      - name: Draft release
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file notes.md
+
+  # Which Mac `build` takes: the project's own if it is online, else GitHub's (kernoid/kernoid's scripts/ci-mac.sh).
+  plan:
+    needs: draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.plan.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kernoid/kernoid
+          ref: 302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
+          sparse-checkout: scripts
+      - id: plan
+        env:
+          TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+        run: |
+          mac=$(scripts/ci-mac.sh)
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [draft, plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: darwin_arm64, target: aarch64-apple-darwin, runner: macos-latest }
+          - { platform: linux_amd64, target: x86_64-unknown-linux-musl, runner: ubuntu-latest }
+          - { platform: linux_arm64, target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
+          - { platform: windows_amd64, target: x86_64-pc-windows-msvc, runner: windows-latest }
+    runs-on: ${{ matrix.runner == 'macos-latest' && fromJSON(needs.plan.outputs.mac) || matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: GitHub's command line, where our own Mac lacks it
+        if: runner.environment == 'self-hosted'
+        run: command -v gh >/dev/null || brew install gh
+      # What GitHub's machines bring and our own Mac may lack; elsewhere this does nothing.
+      - uses: kernoid/kernoid/.github/actions/rustup@302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install && rustup target add ${{ matrix.target }}
+      - name: The C compiler for musl
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # A program names the source files of its crates for its error messages: without the home directory of who built it.
+      - name: Build
+        run: |
+          home="${CARGO_HOME:-$HOME/.cargo}"
+          if [ "$RUNNER_OS" = Windows ]; then home=$(cygpath -w "$home"); fi
+          export RUSTFLAGS="--remap-path-prefix=$home=/cargo --remap-path-prefix=$PWD=/src"
+          export CFLAGS="${CFLAGS:-}"
+          if [ "$RUNNER_OS" != Windows ]; then CFLAGS="$CFLAGS -ffile-prefix-map=$home=/cargo"; fi
+          cargo build --release --locked -p terraform-provider-kernoid --target ${{ matrix.target }}
+          if [ "$RUNNER_OS" != Windows ] && grep -aF "$HOME/" "target/${{ matrix.target }}/release/terraform-provider-kernoid" >/dev/null; then
+            echo "::error::the program names the home directory it was built in"; exit 1
+          fi
+      - name: Pack it, and install it once as a user does
+        run: |
+          python=$(command -v python3 || command -v python)
+          version="${GITHUB_REF_NAME#v}"
+          binary="target/${{ matrix.target }}/release/terraform-provider-kernoid"
+          if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; fi
+          "$python" scripts/package.py zip "$version" ${{ matrix.platform }} "$binary" dist
+          tofu=$(scripts/tofu.sh "$RUNNER_TEMP/tofu")
+          "$python" scripts/package.py check "$version" ${{ matrix.platform }} dist "$tofu"
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The manifest, the hashes and their signature
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern '*.zip' --dir dist
+          archives=(dist/*.zip)
+          [ "${#archives[@]}" -eq 4 ] || { echo "::error::four archives were expected: ${archives[*]}"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          python3 scripts/package.py sums "$version" dist
+          scripts/sign.sh "dist/terraform-provider-kernoid_${version}_SHA256SUMS"
+          gh release upload "$GITHUB_REF_NAME" dist/*_manifest.json dist/*_SHA256SUMS dist/*_SHA256SUMS.sig --clobber
