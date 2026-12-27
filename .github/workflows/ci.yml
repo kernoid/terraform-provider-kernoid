@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Format, lints and tests on every platform a release is made for – the tests run the example provider with the real
-# OpenTofu (scripts/tofu.sh) –, the provider against a real kernoid, the dependencies, licences (REUSE) and sign-offs (DCO). Actions are pinned by commit,
-# with the version as a comment.
+# OpenTofu (scripts/tofu.sh) –, the provider against a real kernoid, the dependencies, the licences (REUSE) and the
+# sign-off (DCO) on every commit. Actions are pinned by commit, with the version as a comment.
 name: CI
 
 on:
@@ -19,34 +19,19 @@ env:
   AWS_LC_SYS_PREBUILT_NASM: 1
 
 jobs:
-  # Which Mac `test` takes: the project's own if it is online, else GitHub's (kernoid/kernoid's scripts/ci-mac.sh). Only
-  # main asks, never a pull request: the own Mac stays as a job leaves it. "Re-run failed jobs" keeps the first answer;
-  # "re-run all jobs" asks again.
-  plan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      mac: ${{ steps.plan.outputs.mac }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kernoid/kernoid
-          ref: 302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
-          sparse-checkout: scripts
-      - id: plan
-        env:
-          TOKEN: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.RUNNERS_TOKEN || '' }}
-        run: |
-          mac=$(scripts/ci-mac.sh)
-          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+  # Which Mac `test` takes: the organisation's own if it is online, else GitHub's.
+  mac:
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
 
   test:
-    needs: plan
+    needs: mac
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
-    runs-on: ${{ matrix.runner == 'macos-latest' && fromJSON(needs.plan.outputs.mac) || matrix.runner }}
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos, windows-latest]
+    runs-on: ${{ matrix.runner == 'macos' && fromJSON(needs.mac.outputs.runner) || matrix.runner }}
     timeout-minutes: 60
     defaults:
       run:
@@ -54,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # What GitHub's machines bring and our own Mac may lack; elsewhere this does nothing.
-      - uses: kernoid/kernoid/.github/actions/rustup@302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
+      - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c # v2.9.3
@@ -104,6 +89,6 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
 
   licences:
-    uses: falkoss/starterpack/.github/workflows/reuse.yml@1e2fad7b6afb0f45f7d62d6a9472c97484ff4585
+    uses: falkoss/starterpack/.github/workflows/reuse.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
   sign-off:
-    uses: falkoss/starterpack/.github/workflows/dco.yml@1e2fad7b6afb0f45f7d62d6a9472c97484ff4585
+    uses: falkoss/starterpack/.github/workflows/dco.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79

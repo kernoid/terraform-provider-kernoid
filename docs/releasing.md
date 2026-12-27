@@ -61,6 +61,7 @@ Each of these needs a person with rights in the organisation.
    ```
 5. Publish it. A version cannot be changed any more once the registry has read it: a mistake is mended by the next one.
 
-The macOS archive is built on the project's own Mac if it is online, else on GitHub's (job `plan`), from a fresh checkout.
+The macOS archive is built on the project's own Mac if it is online, else on GitHub's (job `mac`), from a fresh checkout.
+The crates and the build lie outside of the home directory there, and a program that names it or the account is refused.
 
 The programs are not signed for macOS or Windows; OpenTofu checks the hash and the signature above instead.

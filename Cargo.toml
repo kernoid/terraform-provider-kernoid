@@ -8,7 +8,7 @@ members = ["engine", "provider", "example"]
 [workspace.package]
 version = "0.10.0"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.99"
 license = "MIT"
 repository = "https://github.com/kernoid/terraform-provider-kernoid"
 homepage = "https://kernoid.dev"

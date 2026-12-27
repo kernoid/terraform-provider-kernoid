@@ -1,6 +1,12 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Changelog
 
+## [Unreleased]
+
+- Building the provider takes Rust 1.99.
+- The program for macOS names neither the home directory nor the account it was built in, whatever compiler flags a
+  library writes into it.
+
 ## [0.10.0] – 2026-12-24
 
 The first release. It needs kernoid 0.10 and OpenTofu 1.11.

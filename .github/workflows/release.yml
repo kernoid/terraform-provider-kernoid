@@ -39,6 +39,13 @@ jobs:
             sleep 60
           done
           echo "::error::main's CI run of $GITHUB_SHA did not finish in an hour"; exit 1
+      # GitHub makes a missing environment by itself, without reviewers: `sign` would then ask nobody.
+      - name: The environment `release` has a reviewer
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/release" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || reviewers=0
+          [ "$reviewers" -gt 0 ] 2>/dev/null \
+            || { echo "::error::the environment release is missing or has no required reviewers (Settings → Environments)"; exit 1; }
       - name: The tag names the version in Cargo.toml
         run: |
           have=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
@@ -48,37 +55,24 @@ jobs:
           awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file notes.md
 
-  # Which Mac `build` takes: the project's own if it is online, else GitHub's (kernoid/kernoid's scripts/ci-mac.sh).
-  plan:
+  # Which Mac `build` takes: the organisation's own if it is online, else GitHub's.
+  mac:
     needs: draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      mac: ${{ steps.plan.outputs.mac }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: kernoid/kernoid
-          ref: 302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
-          sparse-checkout: scripts
-      - id: plan
-        env:
-          TOKEN: ${{ secrets.RUNNERS_TOKEN }}
-        run: |
-          mac=$(scripts/ci-mac.sh)
-          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
 
   build:
-    needs: [draft, plan]
+    needs: mac
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { platform: darwin_arm64, target: aarch64-apple-darwin, runner: macos-latest }
+          - { platform: darwin_arm64, target: aarch64-apple-darwin, runner: macos }
           - { platform: linux_amd64, target: x86_64-unknown-linux-musl, runner: ubuntu-latest }
           - { platform: linux_arm64, target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm }
           - { platform: windows_amd64, target: x86_64-pc-windows-msvc, runner: windows-latest }
-    runs-on: ${{ matrix.runner == 'macos-latest' && fromJSON(needs.plan.outputs.mac) || matrix.runner }}
+    runs-on: ${{ matrix.runner == 'macos' && fromJSON(needs.mac.outputs.runner) || matrix.runner }}
     timeout-minutes: 60
     defaults:
       run:
@@ -89,34 +83,53 @@ jobs:
         if: runner.environment == 'self-hosted'
         run: command -v gh >/dev/null || brew install gh
       # What GitHub's machines bring and our own Mac may lack; elsewhere this does nothing.
-      - uses: kernoid/kernoid/.github/actions/rustup@302ca4dacb1901a08ecfb7c4d687d2b3c2ff8e78
+      - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
       - name: Rust toolchain from rust-toolchain.toml
         run: rustup toolchain install && rustup target add ${{ matrix.target }}
       - name: The C compiler for musl
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      # A program names the source files of its crates for its error messages: without the home directory of who built it.
+      # A program names the source files of its crates and where AWS-LC was built, and the home directory of a Mac of our
+      # own names a person: the crates and the build lie outside of it, the checkout gets another name. Not with CFLAGS,
+      # which some libraries write into the program.
+      - name: Outside of the home directory
+        if: runner.os == 'macOS'
+        run: |
+          outside=$(mktemp -d /private/tmp/terraform-provider-kernoid.XXXXXX)
+          {
+            echo "OUTSIDE=$outside"
+            echo "CARGO_HOME=$outside/cargo"
+            echo "CARGO_TARGET_DIR=$outside/target"
+          } >> "$GITHUB_ENV"
       - name: Build
         run: |
-          home="${CARGO_HOME:-$HOME/.cargo}"
-          if [ "$RUNNER_OS" = Windows ]; then home=$(cygpath -w "$home"); fi
-          export RUSTFLAGS="--remap-path-prefix=$home=/cargo --remap-path-prefix=$PWD=/src"
-          export CFLAGS="${CFLAGS:-}"
-          if [ "$RUNNER_OS" != Windows ]; then CFLAGS="$CFLAGS -ffile-prefix-map=$home=/cargo"; fi
+          home="${CARGO_HOME:-$HOME/.cargo}"; here="$PWD"
+          if [ "$RUNNER_OS" = Windows ]; then home=$(cygpath -w "$home"); here=$(cygpath -w "$here"); fi
+          export RUSTFLAGS="--remap-path-prefix=$home=/cargo --remap-path-prefix=$here=/src"
           cargo build --release --locked -p terraform-provider-kernoid --target ${{ matrix.target }}
-          if [ "$RUNNER_OS" != Windows ] && grep -aF "$HOME/" "target/${{ matrix.target }}/release/terraform-provider-kernoid" >/dev/null; then
-            echo "::error::the program names the home directory it was built in"; exit 1
+          echo "BUILT=${CARGO_TARGET_DIR:-target}/${{ matrix.target }}/release/terraform-provider-kernoid" >> "$GITHUB_ENV"
+      - name: No home directory is left in it
+        if: runner.os == 'macOS'
+        run: |
+          if LC_ALL=C grep -qaF "$HOME" "$BUILT"; then echo "::error::the program names the home directory"; exit 1; fi
+          # The account by itself, as a word; GitHub's is called `runner`, which says nothing and is in many programs.
+          account=$(id -un)
+          if [ "$account" != runner ] && LC_ALL=C grep -qawF "$account" "$BUILT"; then
+            echo "::error::the program names the account"; exit 1
           fi
       - name: Pack it, and install it once as a user does
         run: |
           python=$(command -v python3 || command -v python)
           version="${GITHUB_REF_NAME#v}"
-          binary="target/${{ matrix.target }}/release/terraform-provider-kernoid"
+          binary="$BUILT"
           if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; fi
           "$python" scripts/package.py zip "$version" ${{ matrix.platform }} "$binary" dist
           tofu=$(scripts/tofu.sh "$RUNNER_TEMP/tofu")
           "$python" scripts/package.py check "$version" ${{ matrix.platform }} dist "$tofu"
           gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber
+      # A Mac of our own keeps what a job leaves.
+      - if: always() && runner.os == 'macOS' && env.OUTSIDE != ''
+        run: rm -rf "$OUTSIDE"
 
   sign:
     needs: build

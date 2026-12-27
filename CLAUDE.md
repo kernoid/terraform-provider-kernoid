@@ -20,8 +20,8 @@ the real `tofu`. The README has the layout and the checks, [docs/plan.md](docs/p
 - **Reference sources:** OpenTofu and go-plugin are MPL-2.0. The engine is written from their description
   (`docs/plugin-protocol`, `docs/resource-instance-change-lifecycle.md`); no code of theirs and no generated code comes
   in. Other providers' frameworks are not read for it.
-- **Dependencies:** as few as possible, permissive, exact in `Cargo.lock`, at least 14 days old
-  (`scripts/check-age.py`); a fix for a security advisory may be younger. No tonic, no prost: gRPC is `grpc.rs` on `h2`,
+- **Dependencies:** as few as possible, each with its reason in `dependencies.toml`, permissive, exact in `Cargo.lock`,
+  at least 14 days old (`scripts/check-age.py`); a fix for a security advisory may be younger. No tonic, no prost: gRPC is `grpc.rs` on `h2`,
   messages are read and written field by field in `protocol.rs` with the field numbers of `tfplugin6.10.proto`.
 - kernoid's kit (`kernoid-codec`, `kernoid-crypt`, `kernoid-http`) comes from crates.io. To build against a checkout, put a
   `[patch.crates-io]` into `.cargo/config.toml` – it is ignored by git – and do not commit the `Cargo.lock` it makes.
