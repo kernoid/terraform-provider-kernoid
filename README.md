@@ -4,10 +4,10 @@
 Sets up a [kernoid](https://github.com/kernoid/kernoid) instance declaratively with [OpenTofu](https://opentofu.org).
 Written in Rust, including the plugin protocol. A [falkOSS](https://falkoss.org) project, MIT.
 
-**Status:** 0.10.0 is the first release; before 1.0, a minor version may change resources, and the [changelog](CHANGELOG.md)
-says how. The provider has resources for everything of an instance that is set up rather than used – tenants, accounts,
-roles, applications, shared mailboxes, drives, policies, limits, webhooks, trust in wallets
-([docs/index.md](docs/index.md)). It needs kernoid 0.10 and OpenTofu 1.11, or later, and is tested with kernoid 0.10.0 and
+**Status:** 0.12.0, with the number of the kernoid it is made with; before 1.0, a minor version may change resources, and
+the [changelog](CHANGELOG.md) says how. The provider has resources for everything of an instance that is set up rather
+than used – tenants, accounts, roles, applications, shared mailboxes, drives, policies, limits, webhooks, trust in
+wallets ([docs/index.md](docs/index.md)). It needs kernoid 0.10 and OpenTofu 1.11, or later, and is tested with kernoid 0.12.0 and
 OpenTofu 1.13.1.
 
 ```hcl

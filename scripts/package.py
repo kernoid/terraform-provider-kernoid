@@ -34,7 +34,7 @@ def pack(version, platform, binary, directory):
     suffix = ".exe" if platform.startswith("windows_") else ""
     with zipfile.ZipFile(path, "w") as archive:
         write(archive, binary, f"{NAME}_v{version}{suffix}", 0o755)
-        for name in ("LICENSE", "README.md"):
+        for name in ("LICENSE", "README.md", "licenses.txt"):
             write(archive, ROOT / name, name, 0o644)
     print(path)
 

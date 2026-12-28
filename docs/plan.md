@@ -13,8 +13,8 @@
 ## Done: the provider
 
 Everything of kernoid's administration API (its KPR 0024) that is set up rather than used: the resources in
-`docs/resources/`, compared with the description of the API of kernoid 0.10, operation by operation. Not in it, on
-purpose:
+`docs/resources/`, compared with the description of the API of kernoid 0.10, operation by
+operation, and with what 0.12 changed in it. Not in it, on purpose:
 
 - **What happens:** mail and files themselves, sessions, the audit log, the mail queue and what blocks sending, exports
   and erasures and who consented, offers of credentials and the ones issued, status lists, deliveries and tests of

@@ -1,8 +1,13 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Changelog
 
-## [Unreleased]
+## [0.12.0] – 2026-12-28
 
+Made with kernoid 0.12 and tested with it. The resources are as before: what 0.11 and 0.12 added to kernoid's API – logins
+of apps and app passwords – is used rather than set up. The number follows kernoid's from now on.
+
+- On `kernoid-codec`, `kernoid-crypt` and `kernoid-http` 0.12.
+- The archives bring the licences of what others made and is in the provider (`licenses.txt`).
 - Building the provider takes Rust 1.99.
 - The program for macOS names neither the home directory nor the account it was built in, whatever compiler flags a
   library writes into it.

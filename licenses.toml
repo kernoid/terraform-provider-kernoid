@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# The licences of what others made and is in the provider: what it is built of, and the file the texts go to. It lies in
+# every archive of a release (scripts/package.py). scripts/licenses.py reads this and explains it; CI compares.
+
+targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-musl"]
+# The licences of the repository's own crates; another one is an error.
+ours = ["MIT"]
+
+[programs.provider]
+file = "licenses.txt"
+crates = [{ manifest = "Cargo.toml", package = "terraform-provider-kernoid" }]
+works = ["libunwind", "musl"]
+head = """
+The OpenTofu provider for kernoid is free software under the MIT licence: https://github.com/kernoid/terraform-provider-kernoid
+In it are the works of others below, each with its licence.
+"""
+
+[works]
+# What Rust links into the programs for Linux beside its standard library: LLVM's unwinder and the C library. The texts
+# are those of LLVM 21.1.0 (libunwind/LICENSE.TXT) and musl 1.2.6 (COPYRIGHT).
+libunwind = { name = "LLVM's libunwind (in the programs for Linux)", file = "scripts/licenses/libunwind.txt" }
+musl = { name = "musl (in the programs for Linux)", file = "scripts/licenses/musl.txt" }

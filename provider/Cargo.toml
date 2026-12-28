@@ -16,9 +16,9 @@ workspace = true
 [dependencies]
 # RSA-OAEP for the secret of a service account; rustls brings it.
 aws-lc-rs = { version = "1.18.2", default-features = false }
-kernoid-codec = { version = "0.10.0", features = ["base64", "x509"] }
+kernoid-codec = { version = "0.12.0", features = ["base64", "x509"] }
 # Random idempotency keys.
-kernoid-crypt = { version = "0.10.0", default-features = false, features = ["secret"] }
+kernoid-crypt = { version = "0.12.0", default-features = false, features = ["secret"] }
 kernoid-http.workspace = true
 kernoid-tofu.workspace = true
 serde_json.workspace = true

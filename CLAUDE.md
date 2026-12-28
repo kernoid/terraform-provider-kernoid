@@ -42,6 +42,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 TOFU=$(command -v tofu) cargo test --workspace --locked
 cargo deny check
+python3 scripts/licenses.py --check
 DATABASE_URL=postgres://… scripts/acceptance.py --kernoid <program>   # an empty database
 ```
 

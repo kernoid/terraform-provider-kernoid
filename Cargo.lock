@@ -483,10 +483,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "kernoid-base"
-version = "0.10.0"
+name = "kernoid-codec"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a075f17e758d2999afb4b9b7ce6f406d4790e10056e4dbbec23c5df47b41790"
+checksum = "6dc4bf74469ed11becf2f45c4d892099c95acb866793c64b99d5641278eeaa8b"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "kernoid-core"
+version = "0.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0419de5c3c45e55585d757371dfa0238d49575ecbf0956288aa8780f2c82ba9c"
 dependencies = [
  "getrandom 0.4.3",
  "kernoid-codec",
@@ -497,25 +506,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "kernoid-codec"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ded1d6a8828505159cba1353ee3914bbe29d27e3ee3a2b3c3e5a5d7c05307195"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
 name = "kernoid-crypt"
-version = "0.10.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce0361b9e9c68038a1857f2dfa24bb99e210f82caecd3b5414701d0f7f8e2c26"
+checksum = "322d58f1db31e533bf31a823c6356aba160f9db067c1a18cecb41517a26ae66e"
 dependencies = [
  "aws-lc-rs",
  "getrandom 0.4.3",
  "hmac",
- "kernoid-base",
  "kernoid-codec",
+ "kernoid-core",
  "serde",
  "serde_json",
  "sha2",
@@ -525,9 +525,9 @@ dependencies = [
 
 [[package]]
 name = "kernoid-http"
-version = "0.10.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8456cc46b89a08dbac7b814e0e840b53a09d0bb21d62a0fe7aedc21347032f8"
+checksum = "6e400b8f925e387cf455ee16457077903e17d885ad528381db2d9e207a87550e"
 dependencies = [
  "bytes",
  "kernoid-codec",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "kernoid-tofu"
-version = "0.10.0"
+version = "0.12.0"
 dependencies = [
  "bytes",
  "h2",
@@ -950,7 +950,7 @@ dependencies = [
 
 [[package]]
 name = "terraform-provider-example"
-version = "0.10.0"
+version = "0.12.0"
 dependencies = [
  "kernoid-tofu",
  "serde_json",
@@ -959,7 +959,7 @@ dependencies = [
 
 [[package]]
 name = "terraform-provider-kernoid"
-version = "0.10.0"
+version = "0.12.0"
 dependencies = [
  "aws-lc-rs",
  "kernoid-codec",

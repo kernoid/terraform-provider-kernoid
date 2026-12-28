@@ -10,7 +10,7 @@ The registry reads the GitHub releases of the public repository `kernoid/terrafo
 
 | File | |
 |---|---|
-| `terraform-provider-kernoid_<version>_<os>_<arch>.zip` | The program `terraform-provider-kernoid_v<version>`, with licence and README. For `darwin_arm64`, `linux_amd64`, `linux_arm64`, `windows_amd64`. |
+| `terraform-provider-kernoid_<version>_<os>_<arch>.zip` | The program `terraform-provider-kernoid_v<version>`, with licence, README and `licenses.txt`, the licences of what others made and is in it (`scripts/licenses.py`). For `darwin_arm64`, `linux_amd64`, `linux_arm64`, `windows_amd64`. |
 | `terraform-provider-kernoid_<version>_manifest.json` | That the provider speaks protocol 6.0. Without it the registry assumes 5.0, and OpenTofu would refuse the provider. |
 | `terraform-provider-kernoid_<version>_SHA256SUMS` | The hashes of the files above. |
 | `terraform-provider-kernoid_<version>_SHA256SUMS.sig` | Its detached GPG signature, binary, not armoured. |
@@ -49,7 +49,7 @@ Each of these needs a person with rights in the organisation.
 
 ## Every release
 
-1. Set the version in `Cargo.toml` (`[workspace.package]`), run `cargo check` for the lock file, and in `CHANGELOG.md`
+1. Set the version in `Cargo.toml` (`[workspace.package]`), run `cargo check` for the lock file and `python3 scripts/licenses.py`, and in `CHANGELOG.md`
    put the version and date over what was unreleased. Commit, push, wait for CI on `main`.
 2. `git tag -s v<version> && git push origin v<version>` – a tag is for the maintainer to set.
 3. Approve the environment `release` when the workflow asks.
