@@ -81,7 +81,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: GitHub's command line, where our own Mac lacks it
         if: runner.environment == 'self-hosted'
-        run: command -v gh >/dev/null || brew install gh
+        uses: falkoss/starterpack/.github/actions/nix@b4cc2c5f9e7ffec6c05586502dd092f953416e50
+        with:
+          packages: gh
       # What GitHub's machines bring and our own Mac may lack; elsewhere this does nothing.
       - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
       - name: Rust toolchain from rust-toolchain.toml
